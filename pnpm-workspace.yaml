@@ -1,0 +1,6 @@
+minimumReleaseAge: 10080
+trustPolicy: no-downgrade
+
+overrides:
+  # The release config publishes to Maven and GitHub without the npm plugin.
+  'semantic-release>@semantic-release/npm': '-'
