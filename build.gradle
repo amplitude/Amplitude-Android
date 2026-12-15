@@ -14,7 +14,6 @@ buildscript {
 
 apply plugin: 'com.android.library'
 apply plugin: 'maven'
-apply plugin: 'signing'
 
 ext {
     artifactId = 'amplitude-android-sdk'
@@ -91,72 +90,6 @@ dependencies {
     testImplementation 'androidx.test.ext:junit:1.1.1'
 }
 
-File secretPropsFile = project.rootProject.file('local.properties')
-if (secretPropsFile.exists()) {
-    // Read local.properties file first if it exists
-    Properties p = new Properties()
-    new FileInputStream(secretPropsFile).withCloseable { is -> p.load(is) }
-    p.each { name, value -> ext[name] = value }
-
-}
-
-// ======== For SDK Releases ========
-uploadArchives {
-    repositories.mavenDeployer {
-        beforeDeployment {
-            MavenDeployment deployment -> signing.signPom(deployment)
-        }
-
-        pom.groupId = ARTIFACT_GROUP
-        pom.version = ARTIFACT_VERSION
-
-        pom.project {
-            name project.name
-            version ARTIFACT_VERSION
-            packaging POM_PACKAGING
-            description POM_DESCRIPTION
-            url POM_URL
-
-            scm {
-                url POM_SCM_URL
-                connection POM_SCM_CONNECTION
-                developerConnection POM_SCM_DEV_CONNECTION
-            }
-
-            licenses {
-                license {
-                    name POM_LICENCE_NAME
-                    url POM_LICENCE_URL
-                    distribution POM_LICENCE_DIST
-                }
-            }
-            developers {
-                developer {
-                    id POM_DEVELOPER_ID
-                    name POM_DEVELOPER_NAME
-                    email POM_DEVELOPER_EMAIL
-                    organization POM_DEVELOPER_ORG
-                    organizationUrl POM_DEVELOPER_ORG_URL
-                }
-            }
-        }
-
-        pom.whenConfigured { pom ->
-            pom.dependencies*.optional = true
-            pom.dependencies.find { dep ->
-                dep.groupId == 'com.amplitude' && dep.artifactId == 'analytics-connector'
-            }.optional = false
-        }
-
-        repository(url: RELEASE_REPOSITORY_URL) {
-            authentication(userName: getRepositoryUsername(), password: getRepositoryPassword())
-        }
-        snapshotRepository(url: SNAPSHOT_REPOSITORY_URL) {
-            authentication(userName: getRepositoryUsername(), password: getRepositoryPassword())
-        }
-    }
-}
-
 task install(type: Upload, dependsOn: assemble) {
     repositories.mavenInstaller {
         configuration = configurations.archives
@@ -231,24 +164,7 @@ task androidSourcesJar(type: Jar) {
     from android.sourceSets.main.java.srcDirs
 }
 
-signing {
-    required { isReleaseBuild() && gradle.taskGraph.hasTask(":uploadArchives") }
-    sign configurations.archives
-}
-
 artifacts {
     archives androidSourcesJar
     archives androidJavadocsJar
-}
-
-def isReleaseBuild() {
-    return version.contains("SNAPSHOT") == false
-}
-
-def getRepositoryUsername() {
-    return hasProperty('sonatypeUsername') ? sonatypeUsername : ""
-}
-
-def getRepositoryPassword() {
-    return hasProperty('sonatypePassword') ? sonatypePassword : ""
 }
